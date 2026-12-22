@@ -1,7 +1,7 @@
 ---
 name: hermes-plugin-sdk
 description: Build or migrate Hermes plugins that pass catalog checks.
-version: 0.1.0
+version: 0.1.1
 author: Sahil Saghir (Sahil-SS9), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]

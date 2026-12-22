@@ -365,25 +365,33 @@ def own_tests(hermes, plugin, results):
 # ------------------------------------------------------------------------------------------------- the plugin
 
 
+def in_git(folder, new=False):
+    """The files below a folder that git ships, with new=True also those it would add. None without git, or where the repository around it ignores the folder."""
+    options = ("--cached", "--others", "--exclude-standard") if new else ()
+    return [name for name in git("ls-files", "-z", *options, cwd=folder, needed=False).split("\0") if name]
+
+
 def export(plugin, target):
-    """Copy what git would ship: tracked files plus new ones, without caches and ignored files."""
-    top = run(["git", "rev-parse", "--show-toplevel"], cwd=plugin)
-    root = Path(top.stdout.strip()) if top.returncode == 0 else plugin
-    if top.returncode == 0:
-        names = run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=root).stdout.split("\0")
-        for name in filter(None, names):
-            source = root / name
-            if source.is_symlink() or source.is_file():
-                (target / name).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(source, target / name, follow_symlinks=False)
-    else:
-        shutil.copytree(root, target, symlinks=True, dirs_exist_ok=True, ignore=lambda folder, names: NOT_SHIPPED.intersection(names))
-    return target / os.path.relpath(plugin, root)
+    """Copy what git would ship: the tracked files of the repository, and new ones in the plugin's own folder. Without git, everything but caches."""
+    own = in_git(plugin, new=True)
+    if not own:
+        shutil.copytree(plugin, target, symlinks=True, dirs_exist_ok=True, ignore=lambda folder, names: NOT_SHIPPED.intersection(names))
+        return target
+    if ignored := [name for name in ("plugin.yaml", "plugin.yml", "plugin.json", "__init__.py") if (plugin / name).is_file() and name not in own]:
+        raise Blocked(f"git ignores {' and '.join(ignored)}, so nobody else would get it. Change .gitignore first")
+    root = Path(git("rev-parse", "--show-toplevel", cwd=plugin))
+    copy = target / os.path.relpath(plugin, root)
+    for path, source in ({target / name: root / name for name in in_git(root)} | {copy / name: plugin / name for name in own}).items():
+        if source.is_symlink() or source.is_file():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, path, follow_symlinks=False)
+    return copy
 
 
 def uncommitted(plugin):
-    done = run(["git", "status", "--porcelain"], cwd=plugin)
-    return "this folder is not in a git repository" if done.returncode else "there are uncommitted changes" if done.stdout.strip() else ""
+    if not in_git(plugin, new=True):
+        return "git does not track this folder"
+    return "there are uncommitted changes" if git("status", "--porcelain", ".", cwd=plugin) else ""
 
 
 def uses_sdk(plugin):

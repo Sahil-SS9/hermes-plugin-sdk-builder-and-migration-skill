@@ -30,9 +30,11 @@ Never drop a feature without asking the user.
 ## 2. Record what it does today
 
 ```bash
-git worktree add ../old HEAD
+git -C PLUGIN_DIR worktree add OLD_DIR HEAD
 python3 scripts/preflight.py PLUGIN_DIR --listed
 ```
+
+`PLUGIN_DIR` is the folder with `plugin.yaml`. `OLD_DIR` is a new folder next to it, which keeps the old version unchanged while you work. Write both paths in full. If the plugin is in a subfolder of its repository, use the same subfolder of `OLD_DIR` in the commands below.
 
 Write down which checks fail now, so you can tell old problems from new ones. If the plugin has tests, run them. If it has none, call its main tools and commands once and keep the output.
 
@@ -62,7 +64,7 @@ Delete `register`. Everything it registered becomes a declaration next to the fu
 The schema and the handler become one typed function. For more than one or two tools, or tools that are registered in a loop or from a table, let the script write them:
 
 ```bash
-python3 scripts/port_tools.py ../old --out PLUGIN_DIR/sdk_tools.py
+python3 scripts/port_tools.py OLD_DIR --out PLUGIN_DIR/sdk_tools.py
 ```
 
 It loads the old plugin, reads every tool it registered, and writes the typed functions with the same names, toolsets, descriptions, arguments, limits and choices. Then it compares them with the original and lists anything to look at. Finish it in three steps:
@@ -227,7 +229,7 @@ If your old handler read arguments that were not in the schema, add them now. Th
 ## 5. Compare old and new
 
 ```bash
-python3 scripts/compare.py ../old PLUGIN_DIR
+python3 scripts/compare.py OLD_DIR PLUGIN_DIR
 ```
 
 It loads both versions in a real Hermes and lists everything that went missing or changed. `SAME` means nothing did. Fix each line, or agree it with the user and put it in the release notes.
@@ -248,3 +250,4 @@ Fix every `FAIL` using the section of `gates.md` it names, and run it again unti
 2. Set `requires_hermes` to the first release with the SDK. Users on an older Hermes then keep the version they have.
 3. Say what changed in the README or release notes, including every difference from step 5.
 4. Follow `submit.md` to update the catalog entry.
+5. Remove the copy of the old version: `git -C PLUGIN_DIR worktree remove OLD_DIR`.

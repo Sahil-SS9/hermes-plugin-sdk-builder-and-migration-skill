@@ -11,7 +11,7 @@ Pushing, opening a pull request and publishing are public and in the user's name
 - A Hermes release can run it. While `preflight.py` says that no release has `hermes_sdk`, stop here and wait.
 - Search [the catalog](https://github.com/NousResearch/hermes-agent/tree/main/plugin-catalog) for the name and for plugins that do the same thing.
 
-Commit and push everything, then note the commit:
+In the plugin's folder, commit and push everything, then note the commit:
 
 ```bash
 git status --short        # must print nothing
@@ -50,10 +50,10 @@ capabilities:
 ## 3. Check it the way CI will
 
 ```bash
-python3 scripts/preflight.py --entry packing-list.yaml
+python3 scripts/preflight.py --entry ENTRY.yaml
 ```
 
-This checks the entry, clones the pinned commit from GitHub and runs every check on it, with the newest Hermes. On Linux it also runs the script that the catalog's CI runs. Add `--listed` if the plugin is already in the catalog and still uses `register(ctx)`.
+Write the path of the entry in full. This checks the entry, clones the pinned commit from GitHub and runs every check on it, with the newest Hermes. On Linux it also runs the script that the catalog's CI runs. Add `--listed` if the plugin is already in the catalog and still uses `register(ctx)`.
 
 ## 4. Open the pull request
 

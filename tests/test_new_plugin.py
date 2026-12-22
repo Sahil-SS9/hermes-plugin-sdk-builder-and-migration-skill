@@ -5,6 +5,7 @@ from pathlib import Path
 
 import new_plugin
 import pytest
+from conftest import SKILL
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "packing-list"
 
@@ -32,6 +33,15 @@ def test_input_that_would_break_the_manifest_is_refused(monkeypatch, tmp_path, a
     with pytest.raises(SystemExit):
         run(monkeypatch, tmp_path, *arguments)
     assert not list(tmp_path.iterdir())
+
+
+def test_a_plugin_is_never_created_inside_the_skill(monkeypatch, capsys):
+    """Updating the skill would delete it. The scripts run from the skill's folder, so this is the easy mistake."""
+    monkeypatch.chdir(SKILL)
+    monkeypatch.setattr("sys.argv", ["new_plugin.py", "trips", "--description", "x"])
+    with pytest.raises(SystemExit):
+        new_plugin.main()
+    assert "--dir" in capsys.readouterr().err and not (SKILL / "trips").exists()
 
 
 def test_existing_work_is_never_overwritten(monkeypatch, tmp_path):

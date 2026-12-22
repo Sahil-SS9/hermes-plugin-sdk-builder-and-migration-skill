@@ -515,6 +515,11 @@ def check_entry(args, results):
         raise Blocked(f"{path} does not exist")
     hermes = Hermes(args.cache, args.hermes_src, args.against, sdk=not args.listed, fresh=True)
     print(f"Checked against {hermes.describe()}")
+    check_pinned(hermes, path, results, listed=args.listed)
+
+
+def check_pinned(hermes, path, results, *, listed=False):
+    """The entry itself, then every check for the commit it points at."""
     done = hermes.python("scripts/validate_plugin_catalog.py", path)
     results.add("FAIL" if done.returncode else "PASS", "catalog entry", tail(done), "catalog-entry" if done.returncode else "")
     if done.returncode:
@@ -536,11 +541,11 @@ def check_entry(args, results):
         manifest = next((plugin / name for name in ("plugin.yaml", "plugin.yml") if (plugin / name).is_file()), None)
         if manifest:
             matches(entry, hermes.read(manifest), results)
-        check_plugin(hermes, plugin, results, listed=args.listed)
+        check_plugin(hermes, plugin, results, listed=listed)
     if not sys.platform.startswith("linux"):
         return  # CI's own script needs Linux. Everything it checks has just run above.
     script = hermes.src / "scripts" / "ci" / "catalog_validate_pinned_entries.py"
-    strict = [] if args.listed else [flag for flag in ("--require-sdk-for-added",) if flag in script.read_text(encoding="utf-8")]
+    strict = [] if listed else [flag for flag in ("--require-sdk-for-added",) if flag in script.read_text(encoding="utf-8")]
     done = hermes.python("-I", script, *strict, CHANGED_FILES=str(path), timeout=2400)
     problems = [*re.findall(r"^::error[^:]*::(.*)$", done.stdout, re.M), *re.findall(r"^\s*(\u2717 .*)$", done.stdout, re.M)]
     results.add("FAIL" if done.returncode else "PASS", "catalog CI's own script", ("; ".join(problems) or tail(done)) if done.returncode else "", "pinned-commit" if done.returncode else "")

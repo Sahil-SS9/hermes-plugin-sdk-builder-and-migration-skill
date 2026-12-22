@@ -141,7 +141,9 @@ def main():
         parser.error("write the description as one plain sentence without quotes or ': '")
     if args.requires_hermes and not re.fullmatch(r"\d+(\.\d+)*", args.requires_hermes):
         parser.error("--requires-hermes takes a plain version such as 1.1")
-    folder = args.dir.expanduser() / args.name
+    folder = (args.dir.expanduser() / args.name).resolve()
+    if folder.is_relative_to(Path(__file__).resolve().parents[1]):
+        parser.error("use --dir to choose a folder outside this skill, which is replaced when the skill is updated")
     if folder.exists() and any(folder.iterdir()):
         parser.error(f"{folder} already has files in it")
     tool = args.name.replace("-", "_")

@@ -5,7 +5,7 @@
 
 It loads each version in the private Hermes that preflight.py sets up and compares what they register: tools
 with their arguments, hooks, commands, skills, providers and settings. It does not run your tools, so also
-try the main ones by hand. Get the old version with: git worktree add ../old v1.2.0
+try the main ones by hand. Get the old version with: git -C NEW_DIR worktree add OLD_DIR v1.2.0
 
 Exit code 0: nothing missing or changed. 1: differences to fix or explain. 3: the two could not be compared.
 """

@@ -37,7 +37,7 @@ Don't use it for Desktop-only plugins, which have their own SDK, for MCP servers
 
 ## Files
 
-Run the scripts from `${HERMES_SKILL_DIR}`. If that is not filled in, it is the folder that holds this file. They need git, Python 3.11 or newer, about 2 GB of disk space and a network connection. On Windows, write `python` instead of `python3`.
+Run the scripts from `${HERMES_SKILL_DIR}`. If that is not filled in, it is the folder that holds this file. The user's files are somewhere else, so write their paths in full: `PLUGIN_DIR` below is the folder with `plugin.yaml`. The scripts need git, Python 3.11 or newer, about 2 GB of disk space and a network connection. On Windows, write `python` instead of `python3`.
 
 | File | Use it to |
 |---|---|
@@ -58,10 +58,10 @@ The complete SDK reference comes with the private copy of Hermes, in the version
 ## Build a new plugin
 
 1. **Agree on the plugin.** Write one sentence on what the user gets, and list the parts it needs. Compare the list with "What the SDK does not cover" in `references/build.md`. Done when every part has an example there.
-2. **Create it.** `python3 scripts/new_plugin.py NAME --description "One sentence."`
-3. **Check it before you change anything.** `python3 scripts/preflight.py NAME`. Done when it says `READY`, which proves that your set-up works.
+2. **Create it.** `python3 scripts/new_plugin.py NAME --description "One sentence." --dir PARENT_DIR`. The new folder `PARENT_DIR/NAME` is your `PLUGIN_DIR`. Keep it out of the skill's own folder, which is replaced when the skill is updated.
+3. **Check it before you change anything.** `python3 scripts/preflight.py PLUGIN_DIR`. Done when it says `READY`, which proves that your set-up works.
 4. **Write the real thing**, one part at a time, starting from the examples in `references/build.md`. For each tool, test one normal result and one failure.
-5. **Check again.** `python3 scripts/preflight.py NAME --write-manifest`. Each problem names a section of `references/gates.md`. Fix, and repeat until it says `READY`.
+5. **Check again.** `python3 scripts/preflight.py PLUGIN_DIR --write-manifest`. Each problem names a section of `references/gates.md`. Fix, and repeat until it says `READY`.
 6. **Try it.** `READY` means that Hermes accepts the plugin, not that it does its job. Call each tool with real input. If it contacts a service, ask the user before you use their key.
 7. **Finish the README.** Say what the plugin reads, sends, stores and runs.
 
@@ -69,7 +69,7 @@ The complete SDK reference comes with the private copy of Hermes, in the version
 
 1. **Look first.** `python3 scripts/inventory.py PLUGIN_DIR` lists each part of the old API with its replacement. `MOVE` means that all of them have one. For `STAY`, talk to the user before you write code.
 2. **Follow `references/migrate.md` from step 2 to the end.** Keep the old version beside the new one, let `port_tools.py` write the tools, and keep every name and setting.
-3. **Prove it.** Done when `python3 scripts/compare.py OLD_DIR NEW_DIR` says `SAME`, or the user has agreed to each difference, and `preflight.py` says `READY`.
+3. **Prove it.** Done when `python3 scripts/compare.py OLD_DIR PLUGIN_DIR` says `SAME`, or the user has agreed to each difference, and `preflight.py` says `READY`.
 
 ## Submit it
 

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Prove the skill against the real Hermes: python3 tests/real_checks.py [part of a name ...]
 
-Every example in the guides must pass and do what the text says, every broken plugin must fail on the check it
-breaks, a migration must come out the same, every SDK name in the guides must exist, no event or old name may be missing from
-them, and Hermes must agree to install the skill. It needs a network and takes about ten minutes. Run it after any change, and when Hermes changes.
+Every example in the guides must pass and do what the text says. Every broken plugin and every wrong catalog entry must
+fail on the check it breaks. A migration must come out the same. The guides and the real SDK must name the same things,
+and Hermes must agree to install the skill.
+
+It needs a network and takes about ten minutes. Run it after any change, and when Hermes changes.
 """
 
 import json
@@ -76,6 +78,27 @@ PLUGINS = {
     "memory": ({"__init__.py": MEMORY.replace("BODY", "pass")}, READY, "PASS", "real load (host)"),
     "memory crashes": ({"__init__.py": MEMORY.replace("BODY", "raise RuntimeError('broken')")}, NOT, "FAIL", "real load (in_process)"),
     "computer-use driver": ({"__init__.py": DESK}, READY, "REVIEW", "real load (host)"),
+}
+# The example plugin of this repository, at a commit that is public.
+ENTRY = """name: packing-list
+repo: https://github.com/Sahil-SS9/hermes-plugin-sdk-builder-and-migration-skill
+subdir: examples/packing-list
+sha: dfa5d4463515d79f84fb49d80869a7facb8191a2
+version: "0.1.0"
+description: Keep a packing list for each trip.
+maintainer: Sahil-SS9
+tier: community
+category: tools
+capabilities:
+  provides_tools: [packing_list_add, packing_list_show]
+  provides_hooks: []
+  provides_middleware: []
+  requires_env: []
+"""
+ENTRIES = {
+    "correct": (ENTRY, READY, "PASS", "real load (host)"),
+    "wrong tool list": (ENTRY.replace("packing_list_add, ", ""), NOT, "FAIL", "rule 6"),
+    "commit that does not exist": (ENTRY.replace("dfa5d4463515d79f84fb49d80869a7facb8191a2", "0123456789abcdef0123456789abcdef01234567"), NOT, "FAIL", "pinned commit"),
 }
 OLD = """
 import json
@@ -220,6 +243,16 @@ def main():
                 results = check(hermes, lay_out(scratch / f"case-{number}", files), write_manifest=not keep)
                 hit = any(row["check"] == where and row["status"] == status for row in results.rows)
                 report(f"plugin {name}", hit and results.verdict()[0] == verdict, f"expected {verdict} with {status} on {where!r}, got {results.verdict()[0]}: {[row for row in results.rows if row['status'] != 'PASS']}")
+        for number, (name, (text, verdict, status, where)) in enumerate(ENTRIES.items()):
+            if chosen(f"entry {name}"):
+                path = scratch / f"entry-{number}" / "packing-list.yaml"
+                path.parent.mkdir()
+                path.write_text(text, encoding="utf-8")
+                results = preflight.Results()
+                results.attempt("set-up", lambda path=path, results=results: preflight.check_pinned(hermes, path, results))
+                hit = any(row["check"] == where and row["status"] == status for row in results.rows)
+                ci = verdict == NOT or not sys.platform.startswith("linux") or any(row["check"] == "catalog CI's own script" and row["status"] == "PASS" for row in results.rows)
+                report(f"entry {name}", hit and ci and results.verdict()[0] == verdict, [row for row in results.rows if row["status"] != "PASS"])
         if chosen("migration"):
             old = lay_out(scratch / "trips", {"__init__.py": OLD})
             new = lay_out(scratch / "new/trips", {"__init__.py": "from .sdk_tools import plugin\n"})

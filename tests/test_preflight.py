@@ -63,6 +63,14 @@ def test_it_checks_what_git_would_ship(repo, tmp_path):
     assert preflight.uncommitted(repo / "plugin") == "there are uncommitted changes"
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="links need extra rights on Windows")
+def test_a_folder_with_two_spellings(repo, tmp_path):
+    """Temporary folders have two on Mac (/var, /private/var) and Windows (RUNNER~1, runneradmin). Git answers with the other one."""
+    (tmp_path / "other").symlink_to(repo)
+    assert preflight.export(tmp_path / "other/plugin", tmp_path / "copy") == tmp_path / "copy/plugin"
+    assert files(tmp_path / "copy") == ["plugin/.gitignore", "plugin/new.py", "plugin/plugin.yaml", "shared.py"]
+
+
 def test_a_plugin_in_a_folder_that_a_repository_ignores(repo, tmp_path):
     """Such as ~/.hermes/plugins/x, when ~/.hermes is a repository for settings."""
     (repo / ".gitignore").write_text("plugin/\n", encoding="utf-8")

@@ -380,7 +380,7 @@ def export(plugin, target):
     if ignored := [name for name in ("plugin.yaml", "plugin.yml", "plugin.json", "__init__.py") if (plugin / name).is_file() and name not in own]:
         raise Blocked(f"git ignores {' and '.join(ignored)}, so nobody else would get it. Change .gitignore first")
     root = Path(git("rev-parse", "--show-toplevel", cwd=plugin))
-    copy = target / os.path.relpath(plugin, root)
+    copy = target / git("rev-parse", "--show-prefix", cwd=plugin)  # not relpath: git may spell a temporary folder differently
     for path, source in ({target / name: root / name for name in in_git(root)} | {copy / name: plugin / name for name in own}).items():
         if source.is_symlink() or source.is_file():
             path.parent.mkdir(parents=True, exist_ok=True)

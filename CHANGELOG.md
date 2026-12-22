@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 (22 December 2026)
+
+- Fixed: `preflight.py --entry` stopped with an error on Mac and Windows. This was new in 0.1.1.
+
 ## 0.1.1 (22 December 2026)
 
 - Fixed: a plugin in a folder that the git repository around it ignores, such as `~/.hermes/plugins` inside a repository for settings, was read as empty.

@@ -14,7 +14,8 @@
 | [python-sdk](#python-sdk) | none: a CI requirement for new Python plugins | CI |
 | [security-scan](#security-scan) | 7 | CI, then a reviewer |
 | [no-core-override](#no-core-override), [desktop-surface](#desktop-surface) | 9, 8 | CI |
-| [no-self-updater](#no-self-updater), [readable-files](#readable-files), [symlinks](#symlinks) | 3, 17 | CI |
+| [no-self-updater](#no-self-updater), [readable-files](#readable-files) | 3, 17 | CI |
+| [symlinks](#symlinks) | none: CI refuses them | CI |
 | [both-hosting-modes](#both-hosting-modes), [tests](#tests), [data-folder](#data-folder) | none: users notice | `preflight.py` |
 | [credentials](#credentials), [disclosure](#disclosure) | 11, 13 | a reviewer |
 | [catalog-entry](#catalog-entry), [pinned-commit](#pinned-commit) | 2, 6, 14 | CI |

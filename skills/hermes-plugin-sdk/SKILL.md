@@ -37,7 +37,7 @@ Don't use it for Desktop-only plugins, which have their own SDK, for MCP servers
 
 ## Files
 
-Run the scripts from `${HERMES_SKILL_DIR}`. If that is not filled in, it is the folder that holds this file. They need git, Python 3.11 or newer, about 2 GB of disk space and a network connection.
+Run the scripts from `${HERMES_SKILL_DIR}`. If that is not filled in, it is the folder that holds this file. They need git, Python 3.11 or newer, about 2 GB of disk space and a network connection. On Windows, write `python` instead of `python3`.
 
 | File | Use it to |
 |---|---|

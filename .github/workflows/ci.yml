@@ -34,8 +34,8 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-latest, checks: "" }
-          - { os: macos-latest, checks: "scaffold example behaviour set-up memory migration install" }
-          - { os: windows-latest, checks: "scaffold example behaviour set-up memory migration install" }
+          - { os: macos-latest, checks: "scaffold example behaviour set-up memory migration install disk" }
+          - { os: windows-latest, checks: "scaffold example behaviour set-up memory migration install disk" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:

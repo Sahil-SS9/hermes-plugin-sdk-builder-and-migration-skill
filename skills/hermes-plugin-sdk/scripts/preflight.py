@@ -95,7 +95,7 @@ class Hermes:
         self.cache = cache
         self.src = source or cache / "hermes-agent"
         cache.mkdir(parents=True, exist_ok=True)
-        self.lock = wait_for_turn(cache)
+        self.lock, self.updated = wait_for_turn(cache), False
         if source is None:
             self.update(against, sdk, fresh)
         if not (self.src / "hermes_cli").is_dir():
@@ -103,6 +103,7 @@ class Hermes:
         self.has_sdk = (self.src / "hermes_sdk" / "__init__.py").is_file()
         self.commit = git("rev-parse", "HEAD", cwd=self.src)
         self.env = self.environment()
+        self.tidy()
 
     def update(self, against, sdk, fresh):
         note = self.cache / "version"
@@ -121,6 +122,7 @@ class Hermes:
         git("checkout", "--quiet", "--force", "--detach", "FETCH_HEAD", cwd=self.src)
         git("clean", "--quiet", "-ffdx", cwd=self.src)  # leftovers of the last version would be importable
         note.write_text(wanted, encoding="utf-8")
+        self.updated = True
 
     def environment(self):
         """What Hermes' CI does in .github/actions/setup-pm, for Python only."""
@@ -147,6 +149,17 @@ class Hermes:
             python = values.get("HERMES_PYTHON", python)
         folders = (notes / "PATH").read_text(encoding="utf-8").splitlines()
         return {**base, **values, "PATH": os.pathsep.join([*reversed(folders), base.get("PATH", "")])}
+
+    def tidy(self):
+        """Delete what earlier runs left behind: Hermes keeps unused packages for a day, and every plugin with its own packages adds some.
+        Call it only right after environment(), because it also deletes a package set that this run has moved away from."""
+        steps = [("-c", "from hermes_cli.runtime_state import collect_generations; from pm.paths import repo_root; collect_generations(repo_root(), min_age_seconds=0)")]
+        if self.updated:
+            steps.append(("-m", "pm.cli", "gc"))
+        failed = [tail(done, 200) for done in (self.python(*step) for step in steps) if done.returncode]
+        if failed:  # the checks are not affected, only the disk space
+            print(f"Old files in {self.cache} could not be deleted: {'; '.join(failed)}", file=sys.stderr)
+        return not failed
 
     def python(self, *args, timeout=900, **extra):
         return run([self.env["HERMES_PYTHON"], *args], cwd=self.src, env={**self.env, **extra}, timeout=timeout)

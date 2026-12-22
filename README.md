@@ -59,15 +59,15 @@ NOT READY: 1 failed, 0 not run, 2 to read before you submit
 | `compare.py` | Loads the old and the new version and lists everything that went missing or changed |
 | Guides | Complete examples of every kind of plugin, all 55 hook events, a step-by-step migration, a fix for every failed check, and how to submit |
 
-The replacement list covers 97 plugin methods, 54 hooks and 90% of the Hermes imports made by the 1,639 catalog plugins that use Hermes code directly.
+The replacement list has an answer for 97 plugin methods, 54 hooks and 90% of the Hermes imports that plugins in the catalog make: what replaces it, or that nothing does yet.
 
-The tool writer was run on 74 plugins from the catalog that register tools. Every file it wrote loads. For 71 plugins the result matches the original with nothing to adjust. For the other three it says what to look at, such as handlers that use `async`.
+The tool writer was run on 75 plugins from the catalog, with 514 tools between them. Every file it wrote loads. For 72 plugins the result matches the original with nothing to adjust. For the other three it says what to look at, such as handlers that use `async`.
 
 ## How it works
 
-The scripts download Hermes into a private folder (`~/.cache/hermes-plugin-preflight`, about 2 GB) and set it up with the scripts that Hermes' own CI uses. Your installed Hermes, its settings and its plugins are not used or changed. The first run takes a few minutes. Later runs take about 20 seconds, or a minute or two when Hermes itself has changed.
+The scripts download Hermes into a private folder (`~/.cache/hermes-plugin-preflight`, about 2 GB) and set it up with the scripts that Hermes' own CI uses. Your installed Hermes, its settings and its plugins are not used or changed. Delete that folder to remove everything. The first run takes a few minutes. Later runs take about 20 seconds, or a minute or two when Hermes itself has changed.
 
-You need git, Python 3.11 or newer and a network connection. Hermes and the packages come from GitHub and PyPI, and nothing about you or your plugin is sent anywhere.
+You need git, Python 3.11 or newer and a network connection. Hermes and the packages come from GitHub and PyPI. The scripts upload nothing and collect no usage data.
 
 Checking a plugin runs its code, so only check code you trust.
 

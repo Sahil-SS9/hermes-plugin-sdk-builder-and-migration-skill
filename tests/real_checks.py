@@ -212,6 +212,11 @@ def main():
         if chosen("install"):
             allowed, verdict = result_of(hermes.python("-c", SCAN, SKILL))
             report("install: Hermes accepts the skill", allowed is True and verdict == "safe", verdict)
+    if chosen("disk"):
+        hermes.env, hermes.updated = hermes.environment(), True  # what the next run does first, after Hermes has changed
+        tidied = hermes.tidy()
+        left = [path.name for folder in preflight.CACHE.glob("home/installs/*/environments") for path in folder.iterdir()]
+        report("disk: earlier package sets are deleted", tidied and len(left) == 1, left)
     print(f"\n{ran} checks, {len(wrong)} wrong" + (f": {', '.join(wrong)}" if wrong else ""))
     return 1 if wrong or not ran else 0
 

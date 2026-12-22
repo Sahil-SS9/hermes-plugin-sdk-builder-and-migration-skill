@@ -118,10 +118,11 @@ def test_one_hermes_version_is_kept_while_somebody_works(tmp_path, monkeypatch):
     (tmp_path / "hermes-agent/.git").mkdir(parents=True)
     hermes = object.__new__(preflight.Hermes)
     hermes.cache, hermes.src = tmp_path, tmp_path / "hermes-agent"
-    for against, sdk, fresh, fetches in ((None, True, False, True), (None, True, False, False), (None, True, True, True), (None, False, False, True), ("v1.2", False, False, True)):
+    for against, fresh, fetches in ((None, False, True), (None, False, False), (None, True, True), ("v1.2", False, True)):
         calls.clear()
-        hermes.update(against, sdk, fresh)
-        assert ("fetch" in calls) is fetches, (against, sdk, fresh)
+        hermes.update(against, fresh)
+        assert ("fetch" in calls) is fetches, (against, fresh)
+    assert not hasattr(preflight, "SDK_PREVIEW")  # the SDK is on main; there is no pull request to fall back to
 
 
 def test_programs_are_found_in_the_path_they_run_with(tmp_path):

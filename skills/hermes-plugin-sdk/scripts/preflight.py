@@ -31,8 +31,6 @@ except ImportError:  # Windows
     import msvcrt
 
 REPO = "https://github.com/NousResearch/hermes-agent.git"
-# Used only while main has no hermes_sdk folder.
-SDK_PREVIEW = "refs/pull/173060/head"
 KEEP_HOURS = 6  # so that results do not shift while somebody is working on a plugin
 CACHE = Path.home() / ".cache" / "hermes-plugin-preflight"
 KEPT = ("PATH", "LANG", "LC_ALL", "TERM", "TEMP", "TMP", "TMPDIR", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "no_proxy",
@@ -91,13 +89,13 @@ def wait_for_turn(cache):
 class Hermes:
     """A private hermes-agent checkout and the environment its CI builds."""
 
-    def __init__(self, cache, source, against, sdk, fresh=False):
+    def __init__(self, cache, source, against, fresh=False):
         self.cache = cache
         self.src = source or cache / "hermes-agent"
         cache.mkdir(parents=True, exist_ok=True)
         self.lock, self.updated = wait_for_turn(cache), False
         if source is None:
-            self.update(against, sdk, fresh)
+            self.update(against, fresh)
         if not (self.src / "hermes_cli").is_dir():
             raise Blocked(f"{self.src} is not a hermes-agent checkout")
         self.has_sdk = (self.src / "hermes_sdk" / "__init__.py").is_file()
@@ -105,9 +103,9 @@ class Hermes:
         self.env = self.environment()
         self.tidy()
 
-    def update(self, against, sdk, fresh):
+    def update(self, against, fresh):
         note = self.cache / "version"
-        wanted = f"{against or 'main'} {'sdk' if sdk else 'any'}"
+        wanted = against or "main"
         if not fresh and note.is_file() and note.read_text(encoding="utf-8") == wanted and time.time() - note.stat().st_mtime < KEEP_HOURS * 3600:
             return
         note.unlink(missing_ok=True)
@@ -117,8 +115,6 @@ class Hermes:
             if done.returncode:
                 raise Blocked(f"could not download hermes-agent: {tail(done)}")
         git("fetch", "--quiet", "origin", against or "main", cwd=self.src)
-        if against is None and sdk and not git("ls-tree", "FETCH_HEAD", "hermes_sdk", cwd=self.src):
-            git("fetch", "--quiet", "origin", SDK_PREVIEW, cwd=self.src)
         git("checkout", "--quiet", "--force", "--detach", "FETCH_HEAD", cwd=self.src)
         git("clean", "--quiet", "-ffdx", cwd=self.src)  # leftovers of the last version would be importable
         note.write_text(wanted, encoding="utf-8")
@@ -466,8 +462,7 @@ def check_folder(args, results):
     plugin = args.plugin.resolve()
     if not any((plugin / name).is_file() for name in ("plugin.yaml", "plugin.yml", "plugin.json")):
         raise Blocked(f"{plugin} has no plugin.yaml")
-    new = (plugin / "__init__.py").is_file() and not args.listed
-    hermes = Hermes(args.cache, args.hermes_src, args.against, sdk=new or uses_sdk(plugin), fresh=args.fresh)
+    hermes = Hermes(args.cache, args.hermes_src, args.against, fresh=args.fresh)
     print(f"Checked against {hermes.describe()}")
     check_plugin(hermes, plugin, results, listed=args.listed, write_manifest=args.write_manifest)
 
@@ -521,7 +516,7 @@ def check_entry(args, results):
     path = args.entry.resolve()
     if not path.is_file():
         raise Blocked(f"{path} does not exist")
-    hermes = Hermes(args.cache, args.hermes_src, args.against, sdk=not args.listed, fresh=True)
+    hermes = Hermes(args.cache, args.hermes_src, args.against, fresh=True)
     print(f"Checked against {hermes.describe()}")
     check_pinned(hermes, path, results, listed=args.listed)
 
@@ -573,7 +568,7 @@ def main():
     parser.add_argument("--entry", type=Path, help="check a catalog entry at its pinned commit instead")
     parser.add_argument("--write-manifest", action="store_true", help="first update provides_tools, provides_hooks and provides_middleware in plugin.yaml")
     parser.add_argument("--listed", action="store_true", help="the plugin is already in the catalog, so it may stay on register(ctx)")
-    parser.add_argument("--against", metavar="REF", help="hermes-agent branch, tag or commit (default: main, or the SDK preview while main has no SDK)")
+    parser.add_argument("--against", metavar="REF", help="hermes-agent branch, tag or commit (default: main)")
     parser.add_argument("--fresh", action="store_true", help=f"fetch the newest Hermes now, instead of keeping one version for {KEEP_HOURS} hours")
     parser.add_argument("--hermes-src", type=Path, metavar="DIR", help="use this hermes-agent checkout as it is")
     parser.add_argument("--cache", type=Path, default=CACHE, metavar="DIR", help=f"private folder, about 2 GB (default: {CACHE})")

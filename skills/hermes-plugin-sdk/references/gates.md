@@ -37,7 +37,7 @@ The rules are the numbered [admission rules](https://github.com/NousResearch/her
 
 `requires_hermes` is the oldest Hermes release that can run the plugin, such as `">=0.21.5"`. It must be true, must not be a date, and must not name a release that does not exist yet.
 
-- A plugin on `hermes_sdk` needs the first release that contains the SDK. While `preflight.py` says no release has it, keep building and testing, and hold the catalog entry.
+- A plugin on `hermes_sdk` needs the first release that contains the SDK. While `preflight.py` says no release has it (at present `hermes_sdk` is on main but in no release), keep building and testing, and hold the catalog entry.
 - Write the same value in `plugin.yaml` and in the catalog entry.
 
 ## dependencies
@@ -70,7 +70,7 @@ CI imports the plugin on a machine with no settings, no secrets and no network a
 
 ## python-sdk
 
-Once Hermes ships the SDK, new Python plugins in the catalog must use `hermes_sdk`, and nothing else from Hermes.
+Since 22 December 2026 `hermes_sdk` is on Hermes' main branch. New Python plugins in the catalog must use `hermes_sdk`, and nothing else from Hermes. CI warns loudly about a new Python plugin that does not use it for one week from the merge (or until a release ships the SDK), then rejects it.
 
 | Message | Fix |
 |---|---|

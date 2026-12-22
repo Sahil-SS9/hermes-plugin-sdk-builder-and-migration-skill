@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3 (22 December 2026)
+
+- `hermes_sdk` reached Hermes' main branch (pull request 173060). The scripts check against main and no longer fetch the pull request.
+- The status text now says that no Hermes release has the SDK yet, and that the catalog warns for one week about new Python plugins on the old API before rejecting them.
+
 ## 0.1.2 (22 December 2026)
 
 - Fixed: `preflight.py --entry` stopped with an error on Mac and Windows. This was new in 0.1.1.

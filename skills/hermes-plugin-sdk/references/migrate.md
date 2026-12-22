@@ -21,7 +21,7 @@ Run `inventory.py PLUGIN_DIR`. It reads the code, lists every part of the old AP
 | `MIXED` | It has both `register` and `plugin = Plugin()` | Finish the move or undo it. Hermes uses `register` and ignores the rest |
 | `DONE` | Already on the SDK | Go to step 6 |
 
-- The catalog will ask for the SDK in every **new** Python plugin once Hermes ships it. If such a plugin gets `STAY`, tell the user before you write any code. The choice is to leave that feature out or to wait. A workaround gets the plugin declined.
+- The catalog is moving to `hermes_sdk` in every **new** Python plugin: since 22 December 2026 CI warns for one week about a new plugin on `register(ctx)` (or until a release ships the SDK), then rejects it. If such a plugin gets `STAY`, tell the user before you write any code. The choice is to leave that feature out or to wait. A workaround gets the plugin declined.
 - Move the whole plugin at once. The two styles do not work side by side.
 - "Not in this map" means the name is unknown, not that it is impossible. Look in the SDK reference (`SKILL.md` says where it is). If it is not there, treat it as having no replacement.
 

@@ -73,9 +73,11 @@ Checking a plugin runs its code, so only check code you trust.
 
 ## Is the SDK out yet?
 
-`hermes_sdk` is a preview, in [pull request 173060](https://github.com/NousResearch/hermes-agent/pull/173060). Until it reaches Hermes' main branch, the scripts check against that pull request. After that they use the main branch by themselves.
+`hermes_sdk` is on Hermes' main branch since 22 December 2026 ([pull request 173060](https://github.com/NousResearch/hermes-agent/pull/173060)). The scripts check against the main branch by themselves. No Hermes release includes it yet (the newest is v1.0.8).
 
-You can build, migrate and test today. A plugin on the SDK can be listed once a Hermes release includes it, and `preflight.py` tells you when that is. Until then the catalog still accepts plugins on the old API: check yours with `preflight.py YOUR_PLUGIN --listed`. Plugins that are already listed may stay on it.
+- A plugin on the SDK can be listed once a Hermes release includes it. `preflight.py` says when that is, and which `requires_hermes` to set.
+- Since the merge, the catalog puts a loud warning on a new Python plugin that uses the old API for one week (or until a release ships the SDK, if sooner). After that it rejects it. New plugins should use the SDK.
+- Plugins that are already listed may stay on `register(ctx)`: check one of those with `preflight.py YOUR_PLUGIN --listed`.
 
 ## Without an agent
 

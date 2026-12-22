@@ -221,7 +221,7 @@ def main():
     if args.out.exists():
         parser.error(f"{args.out} already exists")
     try:
-        hermes = Hermes(args.cache.expanduser().resolve(), args.hermes_src.expanduser().resolve() if args.hermes_src else None, args.against, sdk=True)
+        hermes = Hermes(args.cache.expanduser().resolve(), args.hermes_src.expanduser().resolve() if args.hermes_src else None, args.against)
         if not hermes.has_sdk:
             raise Blocked("this Hermes has no hermes_sdk")
         old = look(hermes, args.old.resolve())

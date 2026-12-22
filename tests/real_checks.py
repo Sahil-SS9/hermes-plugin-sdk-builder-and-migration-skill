@@ -223,7 +223,7 @@ def result_of(done):
 def main():
     preflight.printable()
     wanted = [word.lower() for word in sys.argv[1:]]
-    hermes = preflight.Hermes(preflight.CACHE, None, None, sdk=True, fresh=True)
+    hermes = preflight.Hermes(preflight.CACHE, None, None, fresh=True)
     print(hermes.describe())
     ran, wrong = 0, []
 

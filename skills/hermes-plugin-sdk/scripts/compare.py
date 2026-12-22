@@ -192,7 +192,7 @@ def main():
         if not any((folder / name).is_file() for name in ("plugin.yaml", "plugin.yml")):
             parser.error(f"{folder} has no plugin.yaml")
     try:
-        hermes = Hermes(args.cache.expanduser().resolve(), args.hermes_src.expanduser().resolve() if args.hermes_src else None, args.against, sdk=True)
+        hermes = Hermes(args.cache.expanduser().resolve(), args.hermes_src.expanduser().resolve() if args.hermes_src else None, args.against)
         old, new = look(hermes, args.old.resolve()), look(hermes, args.new.resolve())
     except Blocked as exc:
         print(f"NOT COMPARED: {exc}")

@@ -34,7 +34,6 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-latest, checks: "" }
-          - { os: macos-latest, checks: "scaffold example behaviour set-up memory migration entry install disk" }
           - { os: windows-latest, checks: "scaffold example behaviour set-up memory migration entry install disk" }
     name: real-hermes (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

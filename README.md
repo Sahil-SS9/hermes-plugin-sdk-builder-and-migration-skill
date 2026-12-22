@@ -99,7 +99,7 @@ python3 -m pytest tests          # seconds, needs only pytest
 python3 tests/real_checks.py     # about ten minutes, against the real Hermes
 ```
 
-The second one checks every example in the guides, 26 plugins that are broken or special in one way, a migration, and every SDK name the guides mention. CI runs it on each change and once a week, because Hermes moves quickly.
+The second one checks every example in the guides, 26 plugins that are broken or special in one way, a migration, and that the guides and the real SDK still name the same things. CI runs it on each change and once a week, because Hermes moves quickly.
 
 ## Licence
 

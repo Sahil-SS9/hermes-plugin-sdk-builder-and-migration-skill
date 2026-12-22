@@ -292,7 +292,7 @@ def cache(ctx: middleware.MiddlewareContext, event: middleware.ToolExecution, ne
     """Wrap a tool that has already been checked. Call next_call() at most once."""
     if event.tool_name != "weather_now":
         return next_call()
-    key = json.dumps(dict(event.args), sort_keys=True)
+    key = json.dumps([ctx.services.profile, dict(event.args)], sort_keys=True)  # one Hermes can serve several profiles
     if key in recent:
         return middleware.Return(recent[key])
     result = next_call()
@@ -309,6 +309,7 @@ def cache(ctx: middleware.MiddlewareContext, event: middleware.ToolExecution, ne
 
 ```python
 from typing import Any
+from urllib.parse import quote
 
 from hermes_sdk import HttpError, Plugin, Services
 from hermes_sdk.providers import WebSearchProvider
@@ -329,21 +330,27 @@ class Library(WebSearchProvider):
         return True
 
     def search(self, query: str, limit: int = 5) -> dict[str, Any]:
+        key = self.services.secrets.get("LIBRARY_KEY")
         try:
-            found = self.services.http.request("GET", "https://library.example.com/search").json()
+            answer = self.services.http.request("GET", f"https://library.example.com/search?q={quote(query)}", headers={"Authorization": f"Bearer {key}"})
         except HttpError as exc:
             return {"success": False, "error": str(exc)}
+        if answer.status != 200:
+            return {"success": False, "error": f"The library answered with status {answer.status}"}
+        found = answer.json()
         rows = found if isinstance(found, list) else []
         return {"success": True, "data": {"web": [{"title": r["title"], "url": r["url"], "description": ""} for r in rows[:limit]]}}
 
 
-@plugin.provider
 def library(services: Services) -> WebSearchProvider:
     """Hermes calls this with the profile's services."""
     return Library(services)
+
+
+plugin.provider(library)
 ```
 
-`hermes_sdk.providers` has the base classes for speech, transcription, images, video, browsers, terminals, web search, delegation, context engines, `@` references and secret stores. Pass an instance when the provider needs no settings or secrets, and a function taking `Services` when it does. Speech can also use `plugin.speech(factory)`.
+`hermes_sdk.providers` has the base classes for speech, transcription, images, video, browsers, terminals, web search, delegation, context engines, `@` references and secret stores. Pass an instance when the provider needs no settings or secrets, and a function taking `Services` when it does. Speech can also use `plugin.speech(factory)`. Call `provider`, `memory` and `speech` as shown. They are not decorators.
 
 ## Model providers
 
@@ -400,10 +407,12 @@ class Notebook(MemoryProvider):
         return []
 
 
-@plugin.memory
 def notebook() -> MemoryProvider:
     """Build a new one each time: every session gets its own."""
     return Notebook()
+
+
+plugin.memory(notebook)
 ```
 
 Only one memory provider is active, and the user picks it. Tell them which name to put in `memory.provider`.
@@ -454,8 +463,6 @@ Only return `success=True` when the whole message arrived. Call `report_failure(
 `hermes_sdk.testing` runs a plugin in memory. It needs no profile and no network, and anything you did not supply raises instead of reaching the real thing.
 
 ```python
-import asyncio
-
 from hermes_sdk import Plugin, ToolCall, tool
 from hermes_sdk.hooks import ToolBlock, ToolProposed
 from hermes_sdk.testing import FakeServices, TestHost
@@ -484,12 +491,12 @@ if __name__ == "__main__":
     check()
 ```
 
-The scaffold's `tests/test_plugin.py` shows the same thing with pytest. Test through `host.call_tool`, never by calling the function yourself: only the first goes through argument checking. Use `async with TestHost(plugin)` when set-up starts background work.
+The scaffold's `tests/test_plugin.py` shows the same thing with pytest. Test through `host.call_tool`, never by calling the function yourself: only the first goes through argument checking. Use `async with TestHost(plugin)` when set-up starts background work. `TestHost` cannot call providers, so build those yourself: `Library(FakeServices(secrets={"LIBRARY_KEY": "test"}, http=your_fake).to_services())`, where `your_fake` has the same `request` method as `services.http`.
 
 Offline tests do not replace a real run. `preflight.py` loads the plugin in a real Hermes, in both hosting modes.
 
 ## What the SDK does not cover
 
-There is no SDK route for: events between plugins or to a plugin's own Desktop half, reactions and thread titles, raw platform handlers, dashboard sign-in providers, password-manager backends, replacing a built-in tool, reading or changing Hermes' own settings, and running an agent inside a plugin.
+There is no SDK route for: events between plugins or to a plugin's own Desktop half, reactions and thread titles, raw platform handlers, dashboard sign-in providers, password-manager backends, replacing a built-in tool, reading or changing Hermes' own settings (only its language and terminal type can be read, through `services.host_settings`), and running an agent inside a plugin.
 
 If your idea needs one of these, say so before building. Hermes asks for an [issue](https://github.com/NousResearch/hermes-agent/issues) describing the need rather than a workaround, and a plugin that patches around it is declined. Desktop screens use the separate [Desktop SDK](https://hermes-agent.nousresearch.com/docs/developer-guide/desktop-plugin-sdk).

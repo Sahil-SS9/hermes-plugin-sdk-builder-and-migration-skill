@@ -2,8 +2,8 @@
 """Prove the skill against the real Hermes: python3 tests/real_checks.py [part of a name ...]
 
 Every example in the guides must pass and do what the text says, every broken plugin must fail on the check it
-breaks, a migration must come out the same, every SDK name in the guides must exist, and Hermes must agree to
-install the skill. It needs a network and takes about ten minutes. Run it after any change, and when Hermes changes.
+breaks, a migration must come out the same, every SDK name in the guides must exist, no event or old name may be missing from
+them, and Hermes must agree to install the skill. It needs a network and takes about ten minutes. Run it after any change, and when Hermes changes.
 """
 
 import json
@@ -30,10 +30,10 @@ class Notes(MemoryProvider):
     def is_available(self): return True
     def initialize(self, session_id, **kwargs): pass
     def get_tool_schemas(self): return []
-@plugin.memory
 def build():
     BODY
     return Notes()
+plugin.memory(build)
 """
 DESK = """
 from hermes_sdk import Plugin
@@ -113,6 +113,31 @@ for path in (p for p in sorted(pathlib.Path(sys.argv[1]).rglob("*")) if p.suffix
             count += 1
             if not hasattr(importlib.import_module("hermes_sdk" + module), name): wrong.add(f"{path.name}: hermes_sdk{module}.{name}")
 print("RESULT " + json.dumps([count, sorted(wrong)]))
+"""
+COVERED = r"""
+import json, pathlib, re, sys
+import hermes_sdk
+from hermes_sdk import hooks
+from hermes_cli.middleware import VALID_MIDDLEWARE
+from hermes_cli.plugins import PluginContext, VALID_HOOKS
+root = pathlib.Path(sys.argv[1])
+known = json.loads((root / "assets/legacy-map.json").read_text(encoding="utf-8"))
+listed = set(re.findall(r"^\| `([a-z_.]+)` with ", (root / "references/hooks.md").read_text(encoding="utf-8"), re.M))
+events, seen = set(), set()
+def walk(owner, path, depth=0):
+    if id(owner) in seen or depth > 3: return
+    seen.add(id(owner))
+    for name in vars(owner) if isinstance(owner, type) else dir(owner):
+        value = None if name.startswith("_") else getattr(owner, name, None)
+        if isinstance(value, hooks.Hook): events.add(f"{path}{name}")
+        elif isinstance(value, type) and value.__module__ == hooks.__name__: walk(value, f"{path}{name}.", depth + 1)
+walk(hooks, "")
+# Methods that only the SDK itself calls. No plugin on the old API can have them.
+internal = {"register_approval_presenter", "register_cli_action", "register_prompt_renderer", "sdk_profiles"}
+methods = {name for name in dir(PluginContext) if not name.startswith(("_", "register_sdk_"))} - internal
+missing = {"events": events - listed, "events that are gone": listed - events, "hooks": set(VALID_HOOKS) - set(known["hooks"]),
+           "middleware": set(VALID_MIDDLEWARE) - set(known["middleware"]), "plugin methods": methods - set(known["ctx"])}
+print("RESULT " + json.dumps([len(events) + len(VALID_HOOKS) + len(methods), {kind: sorted(names) for kind, names in missing.items() if names}]))
 """
 SCAN = """
 import json, pathlib, sys
@@ -209,6 +234,9 @@ def main():
         if chosen("names"):
             count, unknown = result_of(hermes.python("-c", NAMES, SKILL))
             report(f"names: {count} SDK names in the guides exist", bool(count) and count > 150 and not unknown, unknown)
+        if chosen("covered"):
+            count, missing = result_of(hermes.python("-c", COVERED, SKILL))
+            report(f"covered: the guides know all {count} events, old hooks and plugin methods", bool(count) and count > 180 and not missing, missing)
         if chosen("install"):
             allowed, verdict = result_of(hermes.python("-c", SCAN, SKILL))
             report("install: Hermes accepts the skill", allowed is True and verdict == "safe", verdict)

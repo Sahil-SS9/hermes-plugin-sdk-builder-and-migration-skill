@@ -11,7 +11,10 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+import types
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 GUIDE, MODE = pathlib.Path(sys.argv[1]).read_text(), sys.argv[2]
 code, heading = {}, ""
@@ -135,5 +138,52 @@ with session({"notebook": "Memory"}, config="memory:\n  provider: notebook\n") a
     memory.initialize("s")
     memory.sync_turn("I like tea", "Noted", session_id="s")
     check("memory: what was said comes back", memory.prefetch("drinks", session_id="s"), "I like tea")
+asked = []
+
+
+class Model(BaseHTTPRequestHandler):
+    def do_POST(self):
+        asked.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+        reply = {"message": {"role": "assistant", "content": "  Milk and bread \n"}, "index": 0, "finish_reason": "stop"}
+        body = json.dumps({"id": "1", "object": "chat.completion", "created": 1, "model": "m", "choices": [reply], "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_):
+        pass
+
+
+server = HTTPServer(("127.0.0.1", 0), Model)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+model = f"model:\n  provider: custom\n  default: m\n  base_url: http://127.0.0.1:{server.server_port}/v1\n  api_key: k\n"
+with session({"titles": "Asking the user's model"}, config=model) as (home, manager):
+    check("model: the user's model writes the title", call("notes_title", {"text": "Buy milk and bread"}), "Milk and bread")
+    check("model: it was asked about the note", json.dumps(asked), lambda g: "Buy milk and bread" in g)
+server.shutdown()
+
+# services.http refuses local addresses, so this one gets a stand-in for the web.
+sent, example = [], {}
+
+
+class Web:
+    def request(self, method, url, **options):
+        sent.append([method, url, options.get("headers")])
+        return types.SimpleNamespace(status=200, json=lambda: [{"title": "Dune", "url": "https://library.example.com/1"}])
+
+
+from hermes_sdk.testing import FakeServices  # noqa: E402
+
+exec(compile(code["Speech, search, images and other providers"], "example", "exec"), example)
+found = example["library"](FakeServices(secrets={"LIBRARY_KEY": "k"}, http=Web()).to_services()).search("desert planet")
+check("search: the words and the key are sent", sent, [["GET", "https://library.example.com/search?q=desert%20planet", {"Authorization": "Bearer k"}]])
+exec(compile(code["Offline tests"], "example", "exec"), {"__name__": "__main__"})  # its own assertions
+migrate = (pathlib.Path(sys.argv[1]).parent / "migrate.md").read_text(encoding="utf-8")
+section = {title: migrate.split(f"### {title}\n")[1].split("\n### ")[0] for title in ("Tools", "Tests")}
+exec(compile(re.findall(r"```python\n# after\n(.*?)```", section["Tools"], re.S)[0] + re.findall(r"```python\n(.*?)```", section["Tests"], re.S)[0], "example", "exec"), {"__name__": "example"})
+check("offline tests: the examples in both guides pass", True, True)
+check("search: the answer has the shape Hermes wants", found, {"success": True, "data": {"web": [{"title": "Dune", "url": "https://library.example.com/1", "description": ""}]}})
 print(f"[{MODE}] {ran} checks, {bad} wrong")
 sys.exit(bool(bad) or not ran)

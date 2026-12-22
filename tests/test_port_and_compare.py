@@ -68,3 +68,19 @@ def test_a_renamed_plugin_and_lost_parts():
     new = {"name": "Trips", "parts": {"tool": {"go": tool(obj(), toolset="x"), "more": tool(obj())}}}
     rows = list(compare.differences(old, new))
     assert [row[0] for row in rows] == ["CHANGED", "MISSING", "NEW", "CHANGED"] and "Saved data" in rows[0][1]
+
+
+def test_values_sent_as_text_are_still_repaired():
+    """Hermes repairs decimals and yes/no values for old tools. SDK tools need strict=False for that."""
+    numbers = {"price": {"type": "number", "minimum": 0}, "rate": {"type": ["number", "null"]}, "paid": {"type": "boolean"}, "count": {"type": "integer"}, "size": {"type": "number", "enum": [1, 2]}}
+    source, _, _ = write(go=tool(obj(["price"], **numbers)))
+    assert "price: Annotated[float, Field(ge=0, strict=False)]," in source and "paid: Annotated[bool | None, Field(strict=False)] = None," in source
+    assert "rate: Annotated[float | None, Field(strict=False)] = None," in source and "count: int | None = None," in source
+    assert source.count("strict=False") == 3
+
+
+def test_only_what_is_used_is_imported():
+    plain, _, _ = write(go=tool(obj(["name"], name={"type": "string"})))
+    assert "from typing import Any\n" in plain and "import Field" not in plain
+    full, _, _ = write(go=tool(obj(["name"], name={"type": "string", "description": "d", "enum": ["a"]})))
+    assert "from typing import Annotated, Any, Literal\n" in full and "from pydantic import Field\n" in full

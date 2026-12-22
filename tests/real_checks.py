@@ -104,11 +104,28 @@ OLD = """
 import json
 SCHEMA = {"type": "object", "required": ["trip"], "properties": {"trip": {"type": "string", "description": "Trip"}, "count": {"type": "integer", "minimum": 1, "default": 1},
           "size": {"type": "string", "enum": ["s", "l"]}, "stops": {"type": "array", "maxItems": 5, "items": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}},
+          "price": {"type": "number", "minimum": 0}, "rate": {"type": ["number", "null"]}, "paid": {"type": "boolean"},
           "from": {"type": ["string", "null"], "maxLength": 9}, "either": {"anyOf": [{"type": "integer"}, {"type": "object", "properties": {"id": {"type": "integer"}}}]}}}
 def register(ctx):
     for name in ("trips_add", "trips_show"):
         ctx.register_tool(name, "trips", {"name": name, "description": "Do " + name, "parameters": SCHEMA}, lambda args, **kwargs: json.dumps(args))
     ctx.register_command("trips", lambda raw: raw, description="d")
+"""
+CALLS = [{"trip": "Rome"}, {"trip": "Rome", "count": "3"}, {"trip": "Rome", "price": 5}, {"trip": "Rome", "price": 7.5}, {"trip": "Rome", "price": "7.5"}, {"trip": "Rome", "price": "5"}, {"trip": "Rome", "rate": "2.5"},
+         {"trip": "Rome", "paid": "true"}, {"trip": "Rome", "paid": False}, {"trip": "Rome", "stops": [{"city": "Pisa", "nights": 2}]}, {"trip": "Rome", "stops": '[{"city": "Pisa"}]'}, {"trip": "Rome", "from": "Leeds"}]
+SAME_CALLS = r"""
+import json, os, pathlib, shutil, sys
+home, calls = pathlib.Path(os.environ["HERMES_HOME"]), json.loads(sys.argv[2])
+shutil.copytree(sys.argv[1], home / "plugins/trips")
+(home / "config.yaml").write_text("plugins:\n  enabled: [trips]\n  isolation: " + sys.argv[3] + "\n")
+from hermes_cli import plugins
+plugins.discover_plugins(force=True)
+from tools.calls import handle_function_call
+print("RESULT " + json.dumps([json.loads(handle_function_call("trips_add", args, session_id="s", task_id="t")) for args in calls]))
+manager = plugins.get_plugin_manager()
+manager.unload()
+host = manager._running_plugin_host()
+if host: host.shutdown()
 """
 FINISH = "\n\n@plugin.command('trips', 'd')\ndef trips(ctx, raw):\n    return raw\n"
 NAMES = r"""
@@ -261,6 +278,18 @@ def main():
             (new / "sdk_tools.py").write_text(source + FINISH, encoding="utf-8")
             rows = [row for row in compare.differences(found, compare.look(hermes, new)) if row[0] != "NEW"]
             report("migration of two tools from a loop", count == 2 and not notes and not rows, (notes, rows))
+            working = source.replace("raise NotImplementedError(", "return args or (")  # what the TODO asks for: call the old code, which returned its arguments
+            (new / "sdk_tools.py").write_text(working + FINISH, encoding="utf-8")
+            command, env = preflight.prepared(hermes)
+            for mode in ("in_process", "host"):
+                answers = []
+                for version in (old, new):
+                    with tempfile.TemporaryDirectory(prefix="real-home-", ignore_cleanup_errors=True) as home:
+                        answers.append(result_of(preflight.run([*command, "-c", SAME_CALLS, version, json.dumps(CALLS), mode], cwd=hermes.src, env={**env, "HERMES_HOME": home})))
+                before, after = answers
+                # The one intended difference: "count" has a default in the schema, and the new version passes it on.
+                different = [(call, a, b) for call, a, b in zip(CALLS, before, after, strict=False) if json.dumps({"count": 1, **a}, sort_keys=True) != json.dumps(b, sort_keys=True)]
+                report(f"migration gives the same answers ({mode})", len(before) == len(after) == len(CALLS) and not different, different or answers)
             (new / "sdk_tools.py").write_text(source.replace("max_length=9", "max_length=5"), encoding="utf-8")
             rows = [text for status, text in compare.differences(found, compare.look(hermes, new)) if status in ("MISSING", "CHANGED")]
             report("migration that lost a command and changed a limit", len(rows) == 3 and "slash command trips" in rows[0] and all("maxLength: 9 -> 5" in row for row in rows[1:]), rows)

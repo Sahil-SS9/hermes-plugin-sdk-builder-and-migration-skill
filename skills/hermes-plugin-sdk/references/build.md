@@ -57,6 +57,7 @@ def weather_now(
 - The docstring is what the model reads. Say what the tool does and when to use it. `summary` is the short label in lists.
 - `ctx: ToolCall` must come first, and can be left out. `ctx.session_id`, `ctx.session.cwd`, `ctx.interrupted` and `ctx.services` come from it.
 - Hermes refuses unknown and mistyped arguments before your code runs. Add limits with `Field(ge=1, le=50)`.
+- Models sometimes send a value as text. Hermes repairs whole numbers and lists. For `float` and `bool` arguments, add `Field(strict=False)` to accept `"7.5"` and `"true"` as well.
 - Return a string, or anything JSON can hold. Return `ToolError(message, details)` for a failure the model can act on. Raise only for bugs.
 - Tools are plain functions. `async def` is refused, and so are `bytes` arguments: take base64 text instead.
 - `available=check` hides the tool until `check()` or `check(services)` returns `True`, for example until a key is set.

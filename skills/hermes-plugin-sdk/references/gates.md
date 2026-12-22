@@ -77,6 +77,7 @@ Once Hermes ships the SDK, new Python plugins in the catalog must use `hermes_sd
 | `export plugin = hermes_sdk.Plugin() instead of legacy register(ctx)` | Write `from hermes_sdk import Plugin` and `plugin = Plugin()` in `__init__.py`, as a plain assignment |
 | `legacy register(ctx) overrides the hermes_sdk declaration` | Remove `register`, or rename a helper that happens to have that name |
 | `x.y: only public hermes_sdk imports are allowed` | Find the replacement in `assets/legacy-map.json`. If `x` is your own file, import it with a dot: `from .x import y` |
+| `hermes_sdk.x.y: only public hermes_sdk imports are allowed` | The SDK has no such name. Look up events and their types in `hooks.md`, and the rest in the SDK reference (`SKILL.md` says where it is) |
 | `private Hermes attribute` | Stop using names that start with `_` on objects Hermes gives you |
 | `Stale provides_tools` | See [declared-lists](#declared-lists) |
 

@@ -39,6 +39,12 @@ def takes_null(schema):
         isinstance(option, dict) and takes_null(option) for word in ("anyOf", "oneOf") for option in schema.get(word) or [])
 
 
+def repaired_before(schema):
+    """Decimals and yes/no values that models send as text. Hermes repairs those for old tools, and for SDK tools only with strict=False."""
+    kinds = schema.get("type") if isinstance(schema.get("type"), list) else [schema.get("type")]
+    return [kind for kind in kinds if kind != "null"] in (["number"], ["boolean"]) and "enum" not in schema
+
+
 def python_name(name, taken):
     """A legal parameter name. The model keeps seeing the original through an alias."""
     plain = re.sub(r"\W", "_", name).lstrip("_") or "value"
@@ -114,7 +120,7 @@ class Writer:
                               f"{name}.__pydantic_config__ = {{'extra': 'allow'}}  # as before: unlisted keys reach your code")
         return name
 
-    def annotated(self, schema, label, extra=(), nullable=False):
+    def annotated(self, schema, label, extra=(), nullable=False, argument=False):
         """The type with its description and limits attached, when it has any."""
         kind = self.kind(schema, label)
         if nullable and kind != "Any" and not (isinstance(schema, dict) and takes_null(schema)):
@@ -125,6 +131,7 @@ class Writer:
                 fields.append(f"description={schema['description']!r}")
             limits = LIMITS.get(schema["type"], {}) if isinstance(schema.get("type"), str) and "enum" not in schema else {}
             fields += [f"{ours}={schema[theirs]!r}" for theirs, ours in limits.items() if theirs in schema]
+            fields += ["strict=False"] if argument and repaired_before(schema) else []
         return f"Annotated[{kind}, Field({', '.join(fields)})]" if fields else kind
 
     def tool(self, name, details, available):
@@ -139,7 +146,7 @@ class Writer:
             taken.add(here)
             alias = [f"alias={key!r}"] if here != key else []
             optional = key not in required
-            kind = self.annotated(value, f"{name}.{key}", alias, nullable=optional)
+            kind = self.annotated(value, f"{name}.{key}", alias, nullable=optional, argument=True)
             default = f" = {value.get('default') if isinstance(value, dict) else None!r}" if optional else ""
             signature.append(f"    {here}: {kind}{default},")
             passed.append(f"{here}={here}" if here == key else f"**{{{key!r}: {here}}}")
@@ -177,7 +184,8 @@ def write(old):
     lines += ["", *(f"{text}\n" for text in writer.classes.values())]
     lines += ["", "def _run(tool: str, ctx: ToolCall, /, **arguments: Any) -> Any:",
               '    """Every tool ends up here with the arguments the model sent."""',
-              "    args = {name: value for name, value in arguments.items() if value is not None}",
+              "    # As before: an argument without a value is missing, and 5 stays 5 where decimals are allowed.",
+              "    args = {name: int(value) if isinstance(value, float) and value.is_integer() else value for name, value in arguments.items() if value is not None}",
               "    # TODO: call your code for this tool. Return the value itself, not json.dumps(...), and ToolError(message)",
               "    # for a failure. Take settings, keys and folders from ctx.services.",
               '    raise NotImplementedError(f"{tool} with {args}")', "", ""]
@@ -187,6 +195,9 @@ def write(old):
                   "    # TODO: compare this with the old check_fn." if guess else "    # TODO: rewrite the old check_fn.",
                   f"    return bool({guess})" if guess else '    raise NotImplementedError("the old check_fn")', "", ""]
     source = "\n".join(lines) + "\n\n" + "\n\n".join(bodies)
+    used = [name for name in ("Annotated", "Any", "Literal") if re.search(rf"\b{name}\b", source.partition("\nplugin = ")[2])]
+    source = source.replace("from typing import Annotated, Any, Literal", f"from typing import {', '.join(used)}", 1)
+    source = source if "Field(" in source else source.replace("from pydantic import Field\n", "", 1)
     return re.sub(r"\n{4,}", "\n\n\n", source).rstrip() + "\n", writer.look, len(bodies)
 
 

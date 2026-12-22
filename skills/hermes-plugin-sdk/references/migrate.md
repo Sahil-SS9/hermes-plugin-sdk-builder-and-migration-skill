@@ -219,7 +219,11 @@ These are the differences between a plugin and a faithful copy of it on the SDK.
 |---|---|---|
 | The model sends an argument you did not list | Your code received it | Refused before your code runs |
 | An argument is missing or has the wrong type | Your code raised an error | Refused, with a message the model can act on |
+| The model leaves out an argument that has a `default` in the schema | The argument was missing | Your code receives the default |
 | `null` for an argument with a default | Your code received `None` | Refused, unless the type allows it: `int \| None = None` |
+| A decimal or a yes/no value sent as text: `"7.5"`, `"true"` | Hermes repaired it | Refused, unless the argument has `Field(strict=False)`. `port_tools.py` adds it |
+| An object sent as text: `"{\"a\": 1}"` | Hermes repaired it | Refused, with a message. The model can try again |
+| `5` for an argument that allows decimals | `5` | `5.0`, which can matter in a web address. `port_tools.py` turns it back into `5` |
 | `4.0` for a whole number | `4.0` | `4` |
 | Your code changes `event.args` or a list in it | Sometimes changed the real call | Changes only your copy |
 | The plugin runs in its own process (`isolation: host`) | `hermes <name>` commands were missing | They work |

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `hermes_sdk` shipped in Hermes 1.1.0: the docs say so, and `new_plugin.py` sets `requires_hermes: ">=1.1.0"` by default.
+- Added the traps found while moving eleven plugins to the SDK, and the `delete_declared_secret` and `request_approval` mappings.
+
 ## 0.1.3 (22 December 2026)
 
 - `hermes_sdk` reached Hermes' main branch (pull request 173060). The scripts check against main and no longer fetch the pull request.

@@ -130,7 +130,8 @@ def main():
     parser.add_argument("name", help="lower-case letters, digits, - and _")
     parser.add_argument("--description", required=True, help="one sentence saying what the user gets")
     parser.add_argument("--dir", type=Path, default=Path(), help="where to create the plugin folder (default: here)")
-    parser.add_argument("--requires-hermes", metavar="VERSION", help="the first Hermes release that has hermes_sdk, once there is one")
+    parser.add_argument("--requires-hermes", metavar="VERSION", default="1.1.0",
+                        help="the oldest Hermes release to support (default: %(default)s, the first with hermes_sdk)")
     args = parser.parse_args()
     if not NAME.fullmatch(args.name):
         parser.error("the name must be 1 to 64 lower-case letters, digits, '-' or '_', starting with a letter or digit")
@@ -139,7 +140,7 @@ def main():
     description = " ".join(args.description.split())
     if not description or '"' in description or ": " in description or description[0] in "-?:,[]{}#&*!|>'%@`":
         parser.error("write the description as one plain sentence without quotes or ': '")
-    if args.requires_hermes and not re.fullmatch(r"\d+(\.\d+)*", args.requires_hermes):
+    if not re.fullmatch(r"\d+(\.\d+)*", args.requires_hermes):
         parser.error("--requires-hermes takes a plain version such as 1.1")
     folder = (args.dir.expanduser() / args.name).resolve()
     if folder.is_relative_to(Path(__file__).resolve().parents[1]):
@@ -149,7 +150,7 @@ def main():
     tool = args.name.replace("-", "_")
     tool = tool if tool[0].isalpha() else f"tool_{tool}"
     values = {"name": args.name, "tool": tool, "module": tool, "title": args.name.replace("-", " ").replace("_", " ").capitalize(),
-              "description": description, "floor": f'requires_hermes: ">={args.requires_hermes}"\n' if args.requires_hermes else ""}
+              "description": description, "floor": f'requires_hermes: ">={args.requires_hermes}"\n'}
     for name, text in {"plugin.yaml": MANIFEST, "__init__.py": CODE, "tests/test_plugin.py": TESTS, "README.md": README}.items():
         path = folder / name
         path.parent.mkdir(parents=True, exist_ok=True)

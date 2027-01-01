@@ -34,7 +34,7 @@ FAIL  Python SDK
     How to fix: references/gates.md#python-sdk
 
 REVIEW  rule 14
-    no Hermes release has hermes_sdk yet. Hold the catalog entry until one does, then set requires_hermes to that release
+    hermes_sdk first shipped in 1.1.0; set requires_hermes to ">=1.1.0" or newer
     How to fix: references/gates.md#requires-hermes
 
 REVIEW  rule 10
@@ -73,10 +73,10 @@ Checking a plugin runs its code, so only check code you trust.
 
 ## Is the SDK out yet?
 
-`hermes_sdk` is on Hermes' main branch since 22 December 2026 ([pull request 173060](https://github.com/NousResearch/hermes-agent/pull/173060)). The scripts check against the main branch by themselves. No Hermes release includes it yet (the newest is v1.0.8).
+Yes: Hermes 1.1.0 (23 December 2026) is the first release with `hermes_sdk` ([pull request 173060](https://github.com/NousResearch/hermes-agent/pull/173060)). The scripts check against the main branch by themselves.
 
-- A plugin on the SDK can be listed once a Hermes release includes it. `preflight.py` says when that is, and which `requires_hermes` to set.
-- Since the merge, the catalog puts a loud warning on a new Python plugin that uses the old API for one week (or until a release ships the SDK, if sooner). After that it rejects it. New plugins should use the SDK.
+- A plugin on the SDK needs `requires_hermes: ">=1.1.0"` or newer. `new_plugin.py` sets it.
+- The catalog warns about Python plugins that use the old API until 31 January 2027, and from then rejects new and updated ones.
 - Plugins that are already listed may stay on `register(ctx)`: check one of those with `preflight.py YOUR_PLUGIN --listed`.
 
 ## Without an agent

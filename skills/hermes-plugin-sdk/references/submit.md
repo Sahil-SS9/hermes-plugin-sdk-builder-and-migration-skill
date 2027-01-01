@@ -8,7 +8,7 @@ Pushing, opening a pull request and publishing are public and in the user's name
 
 - `preflight.py PLUGIN_DIR` says `READY`, and you can explain every `REVIEW` line.
 - The plugin is in a public repository that the user owns or mainly wrote.
-- A Hermes release can run it. While `preflight.py` says that no release has `hermes_sdk`, stop here and wait.
+- A Hermes release can run it: `requires_hermes` is `">=1.1.0"` or newer.
 - Search [the catalog](https://github.com/NousResearch/hermes-agent/tree/main/plugin-catalog) for the name and for plugins that do the same thing.
 
 In the plugin's folder, commit and push everything, then note the commit:

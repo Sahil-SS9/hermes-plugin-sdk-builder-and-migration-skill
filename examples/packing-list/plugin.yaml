@@ -1,6 +1,7 @@
 name: packing-list
 version: 0.1.0
 description: Keep a packing list for each trip.
+requires_hermes: ">=1.1.0"
 provides_tools:
 - packing_list_add
 - packing_list_show

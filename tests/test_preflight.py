@@ -125,6 +125,26 @@ def test_one_hermes_version_is_kept_while_somebody_works(tmp_path, monkeypatch):
     assert not hasattr(preflight, "SDK_PREVIEW")  # the SDK is on main; there is no pull request to fall back to
 
 
+@pytest.mark.parametrize("annotated", [(), ("-a", "-m", "release")])
+def test_an_update_brings_release_tags_made_after_the_download(tmp_path, annotated):
+    """Hermes reads its version from release tags: without the new ones it refuses plugins that require them."""
+    origin, copy = tmp_path / "origin", tmp_path / "cache" / "hermes-agent"
+
+    def git(*words, cwd=origin):
+        subprocess.run(["git", "-c", "user.email=test@example.invalid", "-c", "user.name=test", "-c", "commit.gpgsign=false",
+                        "-c", "tag.gpgsign=false", *words], cwd=cwd, check=True, capture_output=True)
+
+    origin.mkdir()
+    git("init", "--quiet", "--initial-branch=main")
+    git("commit", "--quiet", "--allow-empty", "--message=one")
+    git("clone", "--quiet", "--no-checkout", origin.as_uri(), str(copy), cwd=tmp_path)
+    git("tag", *annotated, "v9.9.9")
+    hermes = object.__new__(preflight.Hermes)
+    hermes.cache, hermes.src = tmp_path / "cache", copy
+    hermes.update(None, True)
+    assert preflight.git("tag", "--merged", "HEAD", cwd=copy) == "v9.9.9"
+
+
 def test_programs_are_found_in_the_path_they_run_with(tmp_path):
     assert preflight.run(["git", "--version"], env={"PATH": str(Path(shutil.which("git")).parent)}).returncode == 0
     with pytest.raises(preflight.Blocked):

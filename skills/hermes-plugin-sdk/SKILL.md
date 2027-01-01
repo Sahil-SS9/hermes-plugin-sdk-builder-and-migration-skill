@@ -16,7 +16,7 @@ Build a Hermes plugin on the Python SDK (`hermes_sdk`), or move an existing `reg
 
 The scripts run Hermes' own checks in a private copy of Hermes. They do not use or change the installed one.
 
-**Status:** `hermes_sdk` is on Hermes' main branch since 22 December 2026 ([pull request 173060](https://github.com/NousResearch/hermes-agent/pull/173060)) and no Hermes release includes it yet. The scripts check against main. Build and test now: a plugin on the SDK can be listed once a release has it, and `preflight.py` says when that is and which `requires_hermes` to set. Since the merge, the catalog warns for one week about new Python plugins that use the old API, then rejects them. Plugins that are already listed may stay on `register(ctx)`: check one of those with `preflight.py PLUGIN_DIR --listed`.
+**Status:** `hermes_sdk` first shipped in Hermes 1.1.0 (23 December 2026), so set `requires_hermes` to `">=1.1.0"` or newer. The scripts check against main. The catalog warns about Python plugins that do not use the SDK until 31 January 2027, and from then rejects new and updated ones. A listed plugin may stay on `register(ctx)` until its next update: check one with `preflight.py PLUGIN_DIR --listed`.
 
 ## When to Use
 

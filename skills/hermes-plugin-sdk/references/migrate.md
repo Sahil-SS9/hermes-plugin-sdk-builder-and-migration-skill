@@ -21,7 +21,7 @@ Run `inventory.py PLUGIN_DIR`. It reads the code, lists every part of the old AP
 | `MIXED` | It has both `register` and `plugin = Plugin()` | Finish the move or undo it. Hermes uses `register` and ignores the rest |
 | `DONE` | Already on the SDK | Go to step 6 |
 
-- The catalog is moving to `hermes_sdk` in every **new** Python plugin: since 22 December 2026 CI warns for one week about a new plugin on `register(ctx)` (or until a release ships the SDK), then rejects it. If such a plugin gets `STAY`, tell the user before you write any code. The choice is to leave that feature out or to wait. A workaround gets the plugin declined.
+- The catalog requires `hermes_sdk` in new and updated Python plugins from 31 January 2027, and warns until then. If such a plugin gets `STAY`, tell the user before you write any code. The choice is to leave that feature out or to wait. A workaround gets the plugin declined.
 - Move the whole plugin at once. The two styles do not work side by side.
 - "Not in this map" means the name is unknown, not that it is impossible. Look in the SDK reference (`SKILL.md` says where it is). If it is not there, treat it as having no replacement.
 
@@ -227,6 +227,12 @@ These are the differences between a plugin and a faithful copy of it on the SDK.
 | `4.0` for a whole number | `4.0` | `4` |
 | Your code changes `event.args` or a list in it | Sometimes changed the real call | Changes only your copy |
 | The plugin runs in its own process (`isolation: host`) | `hermes <name>` commands were missing | They work |
+| An optional input typed `T \| None` | The model saw the plain type | It sees "type or null". To keep the schema, type it `Any` with `json_schema_extra={"type": ...}` and convert in the handler |
+| A docstring on your `ToolParams` class | Not sent | The model sees it as the parameters' description. Use a comment |
+| Calling a tool from a hook or a command (`ctx.dispatch_tool`) | Worked anywhere | `services.tools.call` works only inside a running tool. Elsewhere it returns an error |
+| A group added with `plugin.include` that declares `setup` | — | Refused. Declare setup on the exported `plugin` |
+| A CLI positional taking one or more values (`nargs="+"`) | Any number | No such argument. Use optional positionals up to a limit, and say so in the release notes |
+| Your package is installed and also imported by name | Your folder's copy or the installed one | An old installed copy can load after an update. Import the folder's own (a relative import, or its `src` first on `sys.path`) |
 
 If your old handler read arguments that were not in the schema, add them now. The model was using them.
 
@@ -247,6 +253,8 @@ python3 scripts/preflight.py PLUGIN_DIR --write-manifest
 ```
 
 Fix every `FAIL` using the section of `gates.md` it names, and run it again until it says `READY`. Commit `plugin.yaml` with the code.
+
+Your own tests and CI need `hermes_sdk` too: sparse-checkout `hermes_sdk` from the oldest Hermes you support, install `pydantic`, and put that checkout on `sys.path`. Pytest will also try to import the repository's `__init__.py` as a test package. In the conftest inside your tests folder, register a plugin object from `pytest_configure` whose `pytest_collect_directory` returns `pytest.Dir` for the repository root. A conftest at the root cannot do this, because it is imported as part of that package.
 
 ## 7. Release it
 

@@ -254,7 +254,7 @@ python3 scripts/preflight.py PLUGIN_DIR --write-manifest
 
 Fix every `FAIL` using the section of `gates.md` it names, and run it again until it says `READY`. Commit `plugin.yaml` with the code.
 
-Your own tests and CI need `hermes_sdk` too: sparse-checkout `hermes_sdk` from the oldest Hermes you support, install `pydantic`, and put that checkout on `sys.path`. Pytest will try to import the repository's `__init__.py` as a test package: have a `conftest.py` register a `pytest_collect_directory` hook that returns `pytest.Dir` for the root.
+Your own tests and CI need `hermes_sdk` too: sparse-checkout `hermes_sdk` from the oldest Hermes you support, install `pydantic`, and put that checkout on `sys.path`. Pytest will also try to import the repository's `__init__.py` as a test package. In the conftest inside your tests folder, register a plugin object from `pytest_configure` whose `pytest_collect_directory` returns `pytest.Dir` for the repository root. A conftest at the root cannot do this, because it is imported as part of that package.
 
 ## 7. Release it
 

@@ -227,6 +227,12 @@ These are the differences between a plugin and a faithful copy of it on the SDK.
 | `4.0` for a whole number | `4.0` | `4` |
 | Your code changes `event.args` or a list in it | Sometimes changed the real call | Changes only your copy |
 | The plugin runs in its own process (`isolation: host`) | `hermes <name>` commands were missing | They work |
+| An optional input typed `T \| None` | The model saw the plain type | It sees "type or null". To keep the schema, type it `Any` with `json_schema_extra={"type": ...}` and convert in the handler |
+| A docstring on your `ToolParams` class | Not sent | The model sees it as the parameters' description. Use a comment |
+| Calling a tool from a hook or a command (`ctx.dispatch_tool`) | Worked anywhere | `services.tools.call` works only inside a running tool. Elsewhere it returns an error |
+| A group added with `plugin.include` that declares `setup` | — | Refused. Declare setup on the exported `plugin` |
+| A CLI positional taking one or more values (`nargs="+"`) | Any number | No such argument. Use optional positionals up to a limit, and say so in the release notes |
+| Your package is installed and also imported by name | Your folder's copy or the installed one | An old installed copy can load after an update. Import the folder's own (a relative import, or its `src` first on `sys.path`) |
 
 If your old handler read arguments that were not in the schema, add them now. The model was using them.
 
@@ -247,6 +253,8 @@ python3 scripts/preflight.py PLUGIN_DIR --write-manifest
 ```
 
 Fix every `FAIL` using the section of `gates.md` it names, and run it again until it says `READY`. Commit `plugin.yaml` with the code.
+
+Your own tests and CI need `hermes_sdk` too: sparse-checkout `hermes_sdk` from the oldest Hermes you support, install `pydantic`, and put that checkout on `sys.path`. Pytest will try to import the repository's `__init__.py` as a test package: have a `conftest.py` register a `pytest_collect_directory` hook that returns `pytest.Dir` for the root.
 
 ## 7. Release it
 

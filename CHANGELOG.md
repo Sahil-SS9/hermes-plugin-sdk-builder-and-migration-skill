@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix: a copy of Hermes downloaded before a release never got its tag, so it reported an old version and refused plugins that require that release.
 - `hermes_sdk` shipped in Hermes 1.1.0: the docs say so, and `new_plugin.py` sets `requires_hermes: ">=1.1.0"` by default.
 - Added the traps found while moving eleven plugins to the SDK, and the `delete_declared_secret` and `request_approval` mappings.
 

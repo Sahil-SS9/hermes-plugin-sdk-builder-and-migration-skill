@@ -114,6 +114,8 @@ class Hermes:
             done = run(["git", "clone", "--quiet", "--filter=blob:none", "--no-checkout", REPO, self.src], timeout=3600)
             if done.returncode:
                 raise Blocked(f"could not download hermes-agent: {tail(done)}")
+        # Hermes reads its version from release tags, and a plain fetch leaves out ones made on commits already here.
+        git("fetch", "--quiet", "origin", "+refs/tags/v*:refs/tags/v*", cwd=self.src)
         git("fetch", "--quiet", "origin", against or "main", cwd=self.src)
         git("checkout", "--quiet", "--force", "--detach", "FETCH_HEAD", cwd=self.src)
         git("clean", "--quiet", "-ffdx", cwd=self.src)  # leftovers of the last version would be importable
